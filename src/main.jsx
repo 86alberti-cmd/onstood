@@ -4353,8 +4353,11 @@ function App({ session }) {
           }
 
           .onstood-ai-messages {
-            min-height: 52dvh !important;
+            min-height: 0 !important;
             max-height: none !important;
+            flex: 1 1 auto !important;
+            overflow-y: auto !important;
+            overscroll-behavior: contain;
             padding: 12px !important;
           }
 

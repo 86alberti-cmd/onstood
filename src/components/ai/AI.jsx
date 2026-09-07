@@ -58,6 +58,7 @@ export default function AI({
   }
 
   const inputRef = useRef(null);
+  const messagesScrollRef = useRef(null);
   const chatEndRef = useRef(null);
   const lastExternalAskRef = useRef(null);
 
@@ -176,7 +177,11 @@ export default function AI({
   }
 
   function scrollChat() {
-    window.requestAnimationFrame(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }));
+    window.requestAnimationFrame(() => {
+      const scroller = messagesScrollRef.current;
+      if (!scroller) return;
+      scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
+    });
   }
 
   async function openOnstoodDocument(documentId) {
@@ -1928,6 +1933,7 @@ export default function AI({
             }}
           >
             <div
+              ref={messagesScrollRef}
               className="onstood-ai-messages"
               style={{ flex: 1, minHeight: 0, padding: 18, overflowY: 'auto' }}
             >
