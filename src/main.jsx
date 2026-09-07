@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { OnstoodRichText } from './components/OnstoodRichText';
 import OnstoodWordmark from './components/OnstoodWordmark';
 import { supabase } from './lib/supabase';
+import { trackFunnelEvent } from './lib/analytics';
 import {
   fmtDate,
   safeDate,
@@ -5274,6 +5275,9 @@ function Root() {
       return false;
     }
 
+    trackFunnelEvent('email_confirmed');
+    trackFunnelEvent('first_login');
+
     setSession(confirmedSession);
 
     await checkAccountType(
@@ -5607,6 +5611,10 @@ function Root() {
 
           setRecoveryMode(true);
 
+        }
+
+        if (event === 'SIGNED_IN' && newSession?.user?.id) {
+          trackFunnelEvent('first_login');
         }
 
 

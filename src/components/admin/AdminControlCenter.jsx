@@ -92,6 +92,23 @@ function AdminControlCenter({
     harvester: null
   });
 
+  const [growthPeriod, setGrowthPeriod] = useState('day');
+  const [growth, setGrowth] = useState({
+    visits: 0,
+    register_clicks: 0,
+    signup_submitted: 0,
+    email_confirmed: 0,
+    first_logins: 0,
+    visit_to_register_pct: 0,
+    register_to_signup_pct: 0,
+    signup_to_confirm_pct: 0,
+    confirm_to_login_pct: 0,
+    visit_to_login_pct: 0,
+    sources: []
+  });
+  const [growthLoading, setGrowthLoading] = useState(false);
+  const [growthError, setGrowthError] = useState('');
+
   async function loadObservability() {
     const now = new Date();
     const from = new Date(now);
@@ -126,6 +143,42 @@ function AdminControlCenter({
         reference_only: Number(knowledgeStats.reference_only || snapshot.knowledge?.reference_only || 0)
       }
     });
+  }
+
+  function resolveGrowthRange(period = growthPeriod) {
+    const now = new Date();
+    const from = new Date(now);
+
+    if (period === 'day') {
+      from.setHours(0, 0, 0, 0);
+    } else if (period === 'week') {
+      from.setTime(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    } else {
+      from.setTime(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    }
+
+    return { from, to: now };
+  }
+
+  async function loadGrowthFunnel(period = growthPeriod) {
+    if (!['owner', 'admin'].includes(role)) return;
+    const { from, to } = resolveGrowthRange(period);
+    setGrowthLoading(true);
+    setGrowthError('');
+
+    try {
+      const { data, error } = await supabase.rpc('admin_growth_funnel', {
+        p_from: from.toISOString(),
+        p_to: to.toISOString()
+      });
+      if (error) throw error;
+      setGrowth(current => ({ ...current, ...(data || {}), sources: Array.isArray(data?.sources) ? data.sources : [] }));
+    } catch (error) {
+      console.warn('Growth funnel:', error);
+      setGrowthError(error?.message || 'Could not load growth funnel.');
+    } finally {
+      setGrowthLoading(false);
+    }
   }
 
   function resolveAiUserRange(period = aiUserPeriod) {
@@ -188,6 +241,12 @@ function AdminControlCenter({
     if (plans) setPlanSettings(plans);
   }
 
+
+  useEffect(() => {
+    if (tab === 'growth' && ['owner', 'admin'].includes(role)) {
+      loadGrowthFunnel(growthPeriod);
+    }
+  }, [tab, growthPeriod, role]);
 
   useEffect(() => {
     if (tab === 'ai-observability' && ['owner', 'admin'].includes(role)) {
@@ -838,6 +897,11 @@ function AdminControlCenter({
       'Dashboard',
       Activity
     ],
+    ...(['owner', 'admin'].includes(role) ? [[
+      'growth',
+      'Growth Funnel',
+      Globe2
+    ]] : []),
     [
       'ai-observability',
       'AI & Cost',
@@ -1092,6 +1156,110 @@ function AdminControlCenter({
 
       )}
 
+
+      {tab === 'growth' && ['owner', 'admin'].includes(role) && (
+        <div>
+          <div className="card" style={{ marginBottom: 16 }}>
+            <div className="card-head">
+              <div>
+                <h3>Growth funnel</h3>
+                <small className="muted">Privacy-safe first-party analytics. No email address, message text or advertising profile is stored.</small>
+              </div>
+              <Globe2 size={18}/>
+            </div>
+
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+              {[
+                ['day', 'Today'],
+                ['week', '7 days'],
+                ['month', '30 days']
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={growthPeriod === id ? 'btn primary' : 'btn subtle'}
+                  onClick={() => setGrowthPeriod(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {growthError && <div className="notice" style={{ marginBottom: 12 }}>{growthError}</div>}
+
+            {growthLoading ? (
+              <div className="empty" style={{ minHeight: 140 }}>Loading growth funnel…</div>
+            ) : (
+              <>
+                <div className="stat-row" style={{ marginBottom: 16 }}>
+                  <Stat label="Visitors" value={Number(growth.visits || 0).toLocaleString()} />
+                  <Stat label="Register clicked" value={Number(growth.register_clicks || 0).toLocaleString()} />
+                  <Stat label="Signup submitted" value={Number(growth.signup_submitted || 0).toLocaleString()} />
+                  <Stat label="Email confirmed" value={Number(growth.email_confirmed || 0).toLocaleString()} />
+                  <Stat label="First login" value={Number(growth.first_logins || 0).toLocaleString()} />
+                </div>
+
+                <div className="grid2">
+                  <div className="card">
+                    <div className="card-head"><h3>Conversion</h3><Activity size={18}/></div>
+                    <div className="metric"><span>Visit → Register</span><b>{Number(growth.visit_to_register_pct || 0).toFixed(1)}%</b></div>
+                    <div className="metric"><span>Register → Signup</span><b>{Number(growth.register_to_signup_pct || 0).toFixed(1)}%</b></div>
+                    <div className="metric"><span>Signup → Confirmed</span><b>{Number(growth.signup_to_confirm_pct || 0).toFixed(1)}%</b></div>
+                    <div className="metric"><span>Confirmed → First login</span><b>{Number(growth.confirm_to_login_pct || 0).toFixed(1)}%</b></div>
+                    <div className="metric"><span>Visit → First login</span><b>{Number(growth.visit_to_login_pct || 0).toFixed(1)}%</b></div>
+                  </div>
+
+                  <div className="card">
+                    <div className="card-head"><h3>Outreach links</h3><Globe2 size={18}/></div>
+                    <p className="muted" style={{ marginTop: 0 }}>
+                      Add <b>?ref=source</b> to the normal OnStood link. Example: <b>onstood.com/?ref=tum</b> or <b>onstood.com/?ref=hku</b>.
+                    </p>
+                    <div className="notice" style={{ marginTop: 12 }}>
+                      The visitor sees the normal OnStood website. The ref value only identifies which outreach source brought the visit.
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="card">
+            <div className="card-head">
+              <div>
+                <h3>Sources</h3>
+                <small className="muted">Distinct visitors/users in the selected period.</small>
+              </div>
+              <Activity size={18}/>
+            </div>
+
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 720 }}>
+                <thead>
+                  <tr>
+                    {['Source','Visits','Register','Signup','Confirmed','First login'].map(label => (
+                      <th key={label} style={{ textAlign: 'left', padding: '10px 8px', borderBottom: '1px solid var(--line, #e5e7eb)', fontSize: 12 }}>{label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {(growth.sources || []).length ? (growth.sources || []).map(item => (
+                    <tr key={item.source}>
+                      <td style={{ padding: '10px 8px', borderBottom: '1px solid var(--line, #eef2f7)', fontWeight: 800 }}>{item.source}</td>
+                      <td style={{ padding: '10px 8px', borderBottom: '1px solid var(--line, #eef2f7)' }}>{Number(item.visits || 0).toLocaleString()}</td>
+                      <td style={{ padding: '10px 8px', borderBottom: '1px solid var(--line, #eef2f7)' }}>{Number(item.register_clicks || 0).toLocaleString()}</td>
+                      <td style={{ padding: '10px 8px', borderBottom: '1px solid var(--line, #eef2f7)' }}>{Number(item.signup_submitted || 0).toLocaleString()}</td>
+                      <td style={{ padding: '10px 8px', borderBottom: '1px solid var(--line, #eef2f7)' }}>{Number(item.email_confirmed || 0).toLocaleString()}</td>
+                      <td style={{ padding: '10px 8px', borderBottom: '1px solid var(--line, #eef2f7)' }}>{Number(item.first_logins || 0).toLocaleString()}</td>
+                    </tr>
+                  )) : (
+                    <tr><td colSpan="6" className="muted" style={{ padding: 18, textAlign: 'center' }}>No tracked outreach activity yet.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
 
       {tab === 'ai-observability' && (
         <div>

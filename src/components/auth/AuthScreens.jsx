@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import OnstoodWordmark from '../OnstoodWordmark';
 import { BookOpen, BriefcaseBusiness } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { trackFunnelEvent } from '../../lib/analytics';
 import authLibrary11am from '../../assets/auth-library-11am.jpg';
 
 
@@ -126,6 +127,10 @@ export function Auth({ onReady }) {
 
   const recoveryReturnUrl =
     `${authBaseUrl}/?onstood_recovery=1`;
+
+  useEffect(() => {
+    trackFunnelEvent('visit', { oncePerSession: true });
+  }, []);
 
 
   function setField(key, value) {
@@ -265,6 +270,8 @@ export function Auth({ onReady }) {
             ? form.company_description
             : ''
       };
+
+      trackFunnelEvent('signup_submitted', { oncePerSession: true });
 
       /*
        * ONSTOOD registration rule:
@@ -659,6 +666,7 @@ export function Auth({ onReady }) {
 
               setMode('register');
               setMessage('');
+              trackFunnelEvent('register_click', { oncePerSession: true });
 
             }}
           >
