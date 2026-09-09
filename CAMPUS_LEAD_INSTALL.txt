@@ -1,0 +1,14 @@
+ONSTOOD CAMPUS LEAD / REFERRAL SYSTEM
+
+1) Replace your current src folder with the src folder from this ZIP (or merge the changed/new files).
+2) In Supabase -> SQL Editor, run ONSTOOD_CAMPUS_LEAD_SETUP.sql once.
+3) Test with at least 3 fresh accounts:
+   - Account A opens Profile -> Share OnStood and copies its personal invite link.
+   - Create a NEW confirmed account through that link.
+   - Account A should show 1 referral and Campus Lead if it is first in its university.
+   - Account B at the same university can overtake A by bringing more confirmed new accounts.
+4) University competition uses the university saved on the REFERRER's own profile.
+   Referrals may come from any university/country.
+5) The modal warns users to use the official full university name. Exact university grouping is case-insensitive and trimmed.
+
+The patch is additive and does not intentionally modify Feed, Chat, AI, Library, Courses, PayPal, Knowledge or existing social functions.

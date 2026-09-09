@@ -3,6 +3,7 @@ import OnstoodWordmark from '../OnstoodWordmark';
 import { BookOpen, BriefcaseBusiness } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { trackFunnelEvent } from '../../lib/analytics';
+import { captureInviteCodeFromUrl, getStoredInviteCode } from '../../lib/referrals';
 import authLibrary11am from '../../assets/auth-library-11am.jpg';
 
 
@@ -122,13 +123,27 @@ export function Auth({ onReady }) {
       ? window.location.origin
       : 'https://onstood.com';
 
-  const signupReturnUrl =
-    `${authBaseUrl}/`;
+  const currentInviteCode = () => getStoredInviteCode();
+
+  const buildAuthReturnUrl = (extraParams = {}) => {
+    const url = new URL(`${authBaseUrl}/`);
+    const invite = currentInviteCode();
+    if (invite) url.searchParams.set('invite', invite);
+    Object.entries(extraParams).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        url.searchParams.set(key, String(value));
+      }
+    });
+    return url.toString();
+  };
+
+  const signupReturnUrl = buildAuthReturnUrl();
 
   const recoveryReturnUrl =
     `${authBaseUrl}/?onstood_recovery=1`;
 
   useEffect(() => {
+    captureInviteCodeFromUrl();
     trackFunnelEvent('visit', { oncePerSession: true });
   }, []);
 
@@ -152,7 +167,7 @@ export function Auth({ onReady }) {
           provider: 'google',
           options: {
             redirectTo:
-              authBaseUrl
+              buildAuthReturnUrl()
           }
         });
 
@@ -166,6 +181,36 @@ export function Auth({ onReady }) {
       setMessage(
         error?.message ||
         'Could not continue with Google.'
+      );
+
+    }
+
+  }
+
+
+  async function continueWithApple() {
+
+    try {
+
+      const { error } =
+        await supabase.auth.signInWithOAuth({
+          provider: 'apple',
+          options: {
+            redirectTo:
+              buildAuthReturnUrl()
+          }
+        });
+
+
+      if (error) {
+        setMessage(error.message);
+      }
+
+    } catch (error) {
+
+      setMessage(
+        error?.message ||
+        'Could not continue with Apple.'
       );
 
     }
@@ -268,7 +313,9 @@ export function Auth({ onReady }) {
         company_description:
           form.account_type === 'employer'
             ? form.company_description
-            : ''
+            : '',
+        onstood_invite_code:
+          getStoredInviteCode() || ''
       };
 
       trackFunnelEvent('signup_submitted', { oncePerSession: true });
@@ -404,7 +451,7 @@ export function Auth({ onReady }) {
       options: {
 
         redirectTo:
-          window.location.origin
+          buildAuthReturnUrl()
 
       }
 
@@ -770,49 +817,62 @@ export function Auth({ onReady }) {
           )}
 
 
-          <button
-            type="button"
-            className="btn subtle full"
-            onClick={continueWithGoogle}
-            style={{
-              marginBottom: 12
-            }}
-          >
-            <svg
-              className="google-official-g"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
+          <div className="onstood-social-auth-row">
+            <button
+              type="button"
+              className="onstood-social-auth-btn onstood-google-auth-btn"
+              onClick={continueWithGoogle}
+              disabled={busy}
             >
-              <path
-                fill="#4285F4"
-                d="M21.6 12.227c0-.709-.064-1.391-.182-2.045H12v3.868h5.382a4.6 4.6 0 0 1-1.996 3.018v2.509h3.232c1.891-1.741 2.982-4.305 2.982-7.35Z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 22c2.7 0 4.964-.895 6.618-2.423l-3.232-2.509c-.895.6-2.041.955-3.386.955-2.605 0-4.809-1.759-5.6-4.123H3.059v2.591A9.999 9.999 0 0 0 12 22Z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M6.4 13.9A6.01 6.01 0 0 1 6.086 12c0-.659.114-1.3.314-1.9V7.509H3.059A9.999 9.999 0 0 0 2 12c0 1.614.386 3.141 1.059 4.491L6.4 13.9Z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 5.977c1.468 0 2.786.505 3.823 1.495l2.868-2.868C16.959 2.991 14.695 2 12 2A9.999 9.999 0 0 0 3.059 7.509L6.4 10.1C7.191 7.736 9.395 5.977 12 5.977Z"
-              />
-            </svg>
-            Continue with Google
-          </button>
+              <svg
+                className="google-official-g"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  fill="#4285F4"
+                  d="M21.6 12.227c0-.709-.064-1.391-.182-2.045H12v3.868h5.382a4.6 4.6 0 0 1-1.996 3.018v2.509h3.232c1.891-1.741 2.982-4.305 2.982-7.35Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 22c2.7 0 4.964-.895 6.618-2.423l-3.232-2.509c-.895.6-2.041.955-3.386.955-2.605 0-4.809-1.759-5.6-4.123H3.059v2.591A9.999 9.999 0 0 0 12 22Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M6.4 13.9A6.01 6.01 0 0 1 6.086 12c0-.659.114-1.3.314-1.9V7.509H3.059A9.999 9.999 0 0 0 2 12c0 1.614.386 3.141 1.059 4.491L6.4 13.9Z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 5.977c1.468 0 2.786.505 3.823 1.495l2.868-2.868C16.959 2.991 14.695 2 12 2A9.999 9.999 0 0 0 3.059 7.509L6.4 10.1C7.191 7.736 9.395 5.977 12 5.977Z"
+                />
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+
+            <button
+              type="button"
+              className="onstood-social-auth-btn onstood-apple-auth-btn"
+              disabled
+              aria-label="Continue with Apple — Coming soon"
+              title="Coming soon"
+            >
+              <svg
+                className="apple-official-mark"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  fill="currentColor"
+                  d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.79 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.53 4.1ZM12.03 7.25C11.88 5.02 13.69 3.18 15.77 3c.29 2.58-2.34 4.5-3.74 4.25Z"
+                />
+              </svg>
+              <span>Continue with Apple · Coming soon</span>
+            </button>
+          </div>
 
 
-          <div
-            className="muted"
-            style={{
-              textAlign: 'center',
-              fontSize: 12,
-              marginBottom: 12
-            }}
-          >
-            or continue with email
+          <div className="onstood-auth-divider">
+            <span>or continue with email</span>
           </div>
 
 

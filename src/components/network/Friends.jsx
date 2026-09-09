@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import Avatar from '../Avatar';
 import { Page } from '../ui';
 import { ProfileContentTabs } from '../profile/ProfileContent';
+import { CampusLeadAvatar } from '../profile/ReferralCampusLead';
 
 
 function createBrowserSafeId() {
@@ -993,7 +994,7 @@ export default function Friends({
              PROFILE PHOTO
              ------------------------------------------------- */}
 
-          <Avatar
+          <CampusLeadAvatar
             profile={person}
             size="xl"
             onImageClick={setLargeAvatar}

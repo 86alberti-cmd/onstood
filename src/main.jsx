@@ -3,6 +3,7 @@ import { OnstoodRichText } from './components/OnstoodRichText';
 import OnstoodWordmark from './components/OnstoodWordmark';
 import { supabase } from './lib/supabase';
 import { trackFunnelEvent } from './lib/analytics';
+import { claimStoredReferral } from './lib/referrals';
 import {
   fmtDate,
   safeDate,
@@ -1169,6 +1170,10 @@ function App({ session }) {
           setProfile(data);
 
         }
+
+        // Referral attribution is isolated from normal profile loading.
+        // It only records a valid invite for a newly-created, confirmed account.
+        await claimStoredReferral(user);
 
       } catch (error) {
 

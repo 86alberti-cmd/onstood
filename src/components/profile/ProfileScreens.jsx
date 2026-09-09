@@ -5,6 +5,7 @@ import Avatar from '../Avatar';
 import PhotoViewer from '../PhotoViewer';
 import { Page } from '../ui';
 import { ProfileContentTabs } from './ProfileContent';
+import { CampusLeadAvatar, ShareOnstoodButton } from './ReferralCampusLead';
 
 
 function createBrowserSafeId() {
@@ -144,12 +145,10 @@ export function MyProfile({
             flexWrap: 'wrap'
           }}
         >
-          <Avatar
+          <CampusLeadAvatar
             profile={profile}
             size="xl"
-            onImageClick={
-              setLargePhoto
-            }
+            onImageClick={setLargePhoto}
           />
 
           <div
@@ -206,12 +205,17 @@ export function MyProfile({
             </div>
           </div>
 
-          <button
-            className="btn subtle"
-            onClick={onEditProfile}
-          >
-            Edit profile
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {profile?.account_type !== 'employer' ? (
+              <ShareOnstoodButton profile={profile} notify={notify} />
+            ) : null}
+            <button
+              className="btn subtle"
+              onClick={onEditProfile}
+            >
+              Edit profile
+            </button>
+          </div>
         </div>
       </div>
 
