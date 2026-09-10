@@ -866,7 +866,8 @@ export function Auth({ onReady }) {
                   d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.79 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.53 4.1ZM12.03 7.25C11.88 5.02 13.69 3.18 15.77 3c.29 2.58-2.34 4.5-3.74 4.25Z"
                 />
               </svg>
-              <span>Continue with Apple · Coming soon</span>
+              <span className="onstood-social-auth-label">Continue with Apple</span>
+              <span className="onstood-social-coming-soon">Soon</span>
             </button>
           </div>
 
@@ -1791,12 +1792,15 @@ const ONSTOOD_AUTH_VISUAL_STYLES = `
     gap: 10px;
   }
 
+  /* Keep the Google mark in normal flex flow. The previous absolute
+     positioning made the icon jump/overlap the label on hover. */
   .google-official-g {
-    width: 22px;
-    height: 22px;
-    flex: 0 0 22px;
-    position: absolute;
-    left: 15px;
+    width: 19px;
+    height: 19px;
+    flex: 0 0 19px;
+    position: static;
+    left: auto;
+    transform: none;
   }
 
   @media (min-width: 1100px) {

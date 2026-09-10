@@ -5,6 +5,7 @@ import { Mail, Paperclip, Search, Send, Trash2, X, Pencil, Check, Sparkles } fro
 import { supabase } from '../../lib/supabase';
 import { fmtDate } from '../../utils/formatters';
 import Avatar from '../Avatar';
+import CampusLeaderBadge from '../CampusLeaderBadge';
 import { Page } from '../ui';
 
 
@@ -4271,7 +4272,10 @@ export function PostOffice({
                       >
                         <Avatar profile={contact} />
                         <span style={{ minWidth: 0, flex: 1 }}>
-                          <b>{contact.name || 'Student'} {contact.surname || ''}</b>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                            <b>{contact.name || 'Student'} {contact.surname || ''}</b>
+                            <CampusLeaderBadge profile={contact} compact />
+                          </div>
                           <small className="muted" style={{ display: 'block' }}>
                             {isFriend ? 'Connection · open chat' : 'Chat request required'}
                           </small>
@@ -4303,7 +4307,7 @@ export function PostOffice({
                 if (!person) return null;
                 return (
                   <div key={request.id} className="card" style={{ padding: 10, marginBottom: 8 }}>
-                    <div style={{ display:'flex', gap:9, alignItems:'center' }}><Avatar profile={person}/><div><b>{person.name || 'Student'} {person.surname || ''}</b><small className="muted" style={{display:'block'}}>Chat request</small></div></div>
+                    <div style={{ display:'flex', gap:9, alignItems:'center' }}><Avatar profile={person}/><div><div style={{ display:'flex', alignItems:'center', gap:5, flexWrap:'wrap' }}><b>{person.name || 'Student'} {person.surname || ''}</b><CampusLeaderBadge profile={person} compact /></div><small className="muted" style={{display:'block'}}>Chat request</small></div></div>
                     <div style={{display:'flex',gap:7,marginTop:9}}><button type="button" className="btn primary" onClick={() => respondChatRequest(request.id,true)}>Accept</button><button type="button" className="btn subtle" onClick={() => respondChatRequest(request.id,false)}>Decline</button></div>
                   </div>
                 );
@@ -4453,6 +4457,12 @@ export function PostOffice({
                               ? ' · 🔕'
                               : ''}
                           </b>
+
+                          <CampusLeaderBadge
+                            profile={{ id: item.other_user_id }}
+                            compact
+                            style={{ marginLeft: 'auto', marginRight: 2 }}
+                          />
 
                           {Number(
                             item.unread_count ||
@@ -4725,12 +4735,15 @@ export function PostOffice({
                   }}
                 >
 
-                  <b>
-                    {selectedConversation.other_name ||
-                      'Student'}{' '}
-                    {selectedConversation.other_surname ||
-                      ''}
-                  </b>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <b>
+                      {selectedConversation.other_name ||
+                        'Student'}{' '}
+                      {selectedConversation.other_surname ||
+                        ''}
+                    </b>
+                    <CampusLeaderBadge profile={{ id: selectedConversation.other_user_id }} compact />
+                  </div>
 
                   <div
                     style={{

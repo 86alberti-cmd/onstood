@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import CampusLeaderBadge from './CampusLeaderBadge';
 
 function initials(profile) {
   const first =
@@ -14,7 +15,8 @@ function initials(profile) {
 export default function Avatar({
   profile,
   size = '',
-  onImageClick
+  onImageClick,
+  showCampusStatus = true
 }) {
 
   const [src, setSrc] =
@@ -124,6 +126,8 @@ export default function Avatar({
           : undefined
       }
       style={{
+        position: 'relative',
+        overflow: 'visible',
         cursor:
           src && onImageClick
             ? 'zoom-in'
@@ -158,6 +162,19 @@ export default function Avatar({
         initials(profile)
 
       )}
+
+      {showCampusStatus ? (
+        <CampusLeaderBadge
+          profile={profile}
+          iconOnly
+          style={{
+            position: 'absolute',
+            right: -4,
+            top: -4,
+            zIndex: 4
+          }}
+        />
+      ) : null}
 
     </div>
 

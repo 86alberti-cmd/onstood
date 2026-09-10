@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import Avatar from '../Avatar';
+import CampusLeaderBadge from '../CampusLeaderBadge';
 import { Stat } from '../ui';
 import Post from './Post';
 
@@ -2349,6 +2350,12 @@ export default function HomePage({
                       {person.name || ''}{' '}
                       {person.surname || ''}
                     </button>
+
+                    <CampusLeaderBadge
+                      profile={person}
+                      compact
+                      style={{ marginTop: 4 }}
+                    />
 
                     <small
                       className="muted"

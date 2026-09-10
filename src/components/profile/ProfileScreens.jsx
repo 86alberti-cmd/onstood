@@ -5,7 +5,7 @@ import Avatar from '../Avatar';
 import PhotoViewer from '../PhotoViewer';
 import { Page } from '../ui';
 import { ProfileContentTabs } from './ProfileContent';
-import { CampusLeadAvatar, ShareOnstoodButton } from './ReferralCampusLead';
+import { CampusLeadAvatar, CampusLeadRecognition, ShareOnstoodButton } from './ReferralCampusLead';
 
 
 function createBrowserSafeId() {
@@ -217,6 +217,10 @@ export function MyProfile({
             </button>
           </div>
         </div>
+
+        {profile?.account_type !== 'employer' ? (
+          <CampusLeadRecognition profile={profile} />
+        ) : null}
       </div>
 
       <ProfileContentTabs

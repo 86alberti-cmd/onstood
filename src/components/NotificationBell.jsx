@@ -15,6 +15,8 @@ export default function NotificationBell({
   getTargetSection,
   onOpenNotification
 }) {
+  const safeNotifications = Array.isArray(notifications) ? notifications : [];
+
   return (
     <div
       style={{
@@ -147,7 +149,7 @@ export default function NotificationBell({
                   'min(490px, 64vh)'
               }}
             >
-              {notifications.length ===
+              {safeNotifications.length ===
               0 ? (
                 <div
                   style={{
@@ -159,7 +161,7 @@ export default function NotificationBell({
                   No notifications yet.
                 </div>
               ) : (
-                notifications.map(
+                safeNotifications.map(
                   notification => {
                     const targetSection =
                       getTargetSection(
@@ -177,11 +179,18 @@ export default function NotificationBell({
                         }
                         type="button"
                         className="notification-row"
-                        onClick={() =>
-                          onOpenNotification(
-                            notification
-                          )
-                        }
+                        onClick={event => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          try {
+                            const result = onOpenNotification?.(notification);
+                            Promise.resolve(result).catch(error =>
+                              console.error('Notification click error:', error)
+                            );
+                          } catch (error) {
+                            console.error('Notification click error:', error);
+                          }
+                        }}
                         style={{
                           width: '100%',
                           border: 0,

@@ -1472,7 +1472,7 @@ function App({ session }) {
     }));
 
     setNotifications(current =>
-      current.map(notification =>
+      (Array.isArray(current) ? current : []).map(notification =>
         kinds.includes(notification.kind)
           ? { ...notification, read_at: readAt }
           : notification
@@ -1484,8 +1484,9 @@ function App({ session }) {
   function calculateNotificationCounts(data) {
 
     const counts = {};
+    const list = Array.isArray(data) ? data : [];
 
-    (data || []).forEach(notification => {
+    list.forEach(notification => {
 
       if (notification.read_at) {
         return;
@@ -1508,13 +1509,26 @@ function App({ session }) {
     return counts;
   }
 
+  // Keep badge counters derived from the notification list itself.
+  // This prevents realtime UPDATE events from accidentally treating
+  // the counts object as an array (the white-screen crash fixed here).
+  useEffect(() => {
+    setNotificationCounts(
+      calculateNotificationCounts(
+        Array.isArray(notifications) ? notifications : []
+      )
+    );
+  }, [notifications]);
+
 
   const isChatMessageNotification = notification =>
     notification?.kind === 'message' ||
     notification?.kind === 'message_mention';
 
+  const safeNotifications = Array.isArray(notifications) ? notifications : [];
+
   const generalNotifications =
-    notifications.filter(
+    safeNotifications.filter(
       notification =>
         !isChatMessageNotification(notification) &&
         notification?.kind !== 'chat_request_cancelled'
@@ -1528,7 +1542,7 @@ function App({ session }) {
   const unreadMessageGroups = (() => {
     const groups = new Map();
 
-    notifications.forEach(notification => {
+    safeNotifications.forEach(notification => {
       if (
         notification.read_at ||
         !isChatMessageNotification(notification)
@@ -1596,7 +1610,7 @@ function App({ session }) {
     }
 
     setNotifications(current =>
-      current.map(notification =>
+      (Array.isArray(current) ? current : []).map(notification =>
         cleanIds.includes(notification.id)
           ? { ...notification, read_at: readAt }
           : notification
@@ -1619,7 +1633,7 @@ function App({ session }) {
       return;
     }
 
-    const ids = notifications
+    const ids = safeNotifications
       .filter(notification =>
         !notification.read_at &&
         isChatMessageNotification(notification) &&
@@ -1636,20 +1650,30 @@ function App({ session }) {
       return;
     }
 
-    await markNotificationIdsRead(group.notificationIds);
-
-    openMiniChat({
-      userId:
-        group.senderId ||
-        group.latest?.metadata?.sender_id ||
-        null,
-      conversationId:
-        group.conversationId ||
-        group.latest?.metadata?.conversation_id ||
-        null
-    });
-
+    // Close the floating notification UI before changing app state.
+    // This avoids a stale overlay/render race while Messages/MiniChat mounts.
     setShowMessageNotifications(false);
+    setShowNotifications(false);
+
+    const metadata =
+      group.latest?.metadata &&
+      typeof group.latest.metadata === 'object'
+        ? group.latest.metadata
+        : {};
+
+    const userId = group.senderId || metadata.sender_id || null;
+    const conversationId =
+      group.conversationId || metadata.conversation_id || null;
+
+    try {
+      // Navigation should never depend on the database update succeeding.
+      // Mark-as-read is best-effort and happens after the destination is safe.
+      openMiniChat({ userId, conversationId });
+      await markNotificationIdsRead(group.notificationIds);
+    } catch (error) {
+      console.error('Open message notification error:', error);
+      notify('Could not open this notification. Please try again.');
+    }
   }
 
   async function markAllNotificationsRead() {
@@ -1680,7 +1704,7 @@ function App({ session }) {
     }
 
     setNotifications(current =>
-      current.map(notification =>
+      (Array.isArray(current) ? current : []).map(notification =>
         ids.includes(notification.id)
           ? {
               ...notification,
@@ -1716,94 +1740,84 @@ function App({ session }) {
 
 
   async function openNotification(notification) {
+    if (!notification || typeof notification !== 'object') {
+      return;
+    }
 
-    const targetSection =
-      getNotificationSection(
-        notification.kind
-      );
+    const kind = notification.kind || '';
+    const targetSection = getNotificationSection(kind);
+    const metadata =
+      notification.metadata && typeof notification.metadata === 'object'
+        ? notification.metadata
+        : {};
 
-    if (!notification.read_at) {
+    // Close both notification surfaces FIRST. The old flow awaited a Supabase
+    // update while the floating panel was still mounted and then changed the
+    // active section/chat state. On some navigation paths this could leave the
+    // React tree in a broken intermediate state until a browser refresh.
+    setShowNotifications(false);
+    setShowMessageNotifications(false);
 
-      const readAt = new Date().toISOString();
+    try {
+      // Route first. A temporary database/read-status problem must never make
+      // navigation fail or blank the application.
+      if (kind === 'message' || kind === 'message_mention') {
+        openMiniChat({
+          userId: metadata.sender_id || null,
+          conversationId: metadata.conversation_id || null
+        });
+      } else if (kind === 'chat_request') {
+        const senderId = metadata.sender_id || null;
+        if (senderId) setRequestedProfileId(senderId);
+        setSection('friends');
+      } else if (['post_like','post_comment','comment_reply','comment_like'].includes(kind)) {
+        setNotificationTarget({
+          postId: metadata.post_id || null,
+          commentId: metadata.comment_id || null,
+          kind,
+          nonce: Date.now()
+        });
+        setSection('home');
+      } else if (targetSection && VALID_SECTIONS.has(targetSection)) {
+        setSection(targetSection);
+      }
 
-      const query = supabase
-        .from('notifications')
-        .update({ read_at: readAt });
+      if (!notification.read_at && session?.user?.id) {
+        const readAt = new Date().toISOString();
+        const query = supabase
+          .from('notifications')
+          .update({ read_at: readAt });
 
-      const { error } = notification.id
-        ? await query.eq('id', notification.id)
-        : await query
-            .eq('user_id', session.user.id)
-            .eq('kind', notification.kind)
-            .is('read_at', null);
+        const { error } = notification.id
+          ? await query.eq('id', notification.id)
+          : await query
+              .eq('user_id', session.user.id)
+              .eq('kind', kind)
+              .is('read_at', null);
 
-      if (!error) {
-        setNotifications(current =>
-          current.map(item =>
-            notification.id &&
-            item.id === notification.id
-              ? { ...item, read_at: readAt }
-              : item
-          )
-        );
-
-        if (targetSection) {
-          setNotificationCounts(current => ({
-            ...current,
-            [targetSection]: Math.max(
-              0,
-              (current[targetSection] || 0) - 1
+        if (!error) {
+          setNotifications(current =>
+            (Array.isArray(current) ? current : []).map(item =>
+              notification.id && item.id === notification.id
+                ? { ...item, read_at: readAt }
+                : item
             )
-          }));
+          );
+
+          if (targetSection) {
+            setNotificationCounts(current => ({
+              ...current,
+              [targetSection]: Math.max(0, (current[targetSection] || 0) - 1)
+            }));
+          }
+        } else {
+          console.error('Mark notification read error:', error);
         }
       }
+    } catch (error) {
+      console.error('Open notification error:', error);
+      notify('Could not open this notification. Please try again.');
     }
-
-    if (
-      notification.kind === 'message' ||
-      notification.kind === 'message_mention'
-    ) {
-
-      const conversationId =
-        notification?.metadata?.conversation_id || null;
-
-      const senderId =
-        notification?.metadata?.sender_id || null;
-
-      openMiniChat({
-        userId: senderId,
-        conversationId
-      });
-
-      setShowNotifications(false);
-      return;
-    }
-
-    if (notification.kind === 'chat_request') {
-      const senderId = notification?.metadata?.sender_id || null;
-      if (senderId) setRequestedProfileId(senderId);
-      setSection('friends');
-      setShowNotifications(false);
-      return;
-    }
-
-    if (['post_like','post_comment','comment_reply','comment_like'].includes(notification.kind)) {
-      setNotificationTarget({
-        postId: notification?.metadata?.post_id || null,
-        commentId: notification?.metadata?.comment_id || null,
-        kind: notification.kind,
-        nonce: Date.now()
-      });
-      setSection('home');
-      setShowNotifications(false);
-      return;
-    }
-
-    if (targetSection) {
-      setSection(targetSection);
-    }
-
-    setShowNotifications(false);
   }
 
 
@@ -1884,17 +1898,19 @@ function App({ session }) {
 
             if (eventType === 'UPDATE') {
               if (notification?.kind === 'chat_request_cancelled') {
-                setNotifications(current => current.filter(item => item.id !== notification.id));
+                setNotifications(current => (Array.isArray(current) ? current : []).filter(item => item.id !== notification.id));
                 setNotificationCounts(current => ({
                   ...current,
                   messages: Math.max(0, (current.messages || 0) - 1)
                 }));
                 return;
               }
-              setNotifications(current => current.map(item => item.id === notification.id ? notification : item));
-              setNotificationCounts(current => calculateNotificationCounts(
-                current.map(item => item.id === notification.id ? notification : item)
-              ));
+              setNotifications(current => {
+                const safeCurrent = Array.isArray(current) ? current : [];
+                return safeCurrent.map(item =>
+                  item.id === notification.id ? notification : item
+                );
+              });
               return;
             }
 
@@ -1902,7 +1918,7 @@ function App({ session }) {
               return;
             }
 
-            setNotifications(current => [notification, ...current]);
+            setNotifications(current => [notification, ...(Array.isArray(current) ? current : [])]);
 
             if (!notification.read_at) {
               const section = getNotificationSection(notification.kind);
@@ -5105,6 +5121,51 @@ function App({ session }) {
 
 
 
+class AppCrashBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error) {
+    return {
+      hasError: true,
+      message: error?.message || 'Unexpected application error'
+    };
+  }
+
+  componentDidCatch(error, info) {
+    console.error('ONSTOOD application render error:', error, info);
+  }
+
+  render() {
+    if (!this.state.hasError) return this.props.children;
+
+    return (
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
+        <div className="card" style={{ maxWidth: 520, width: '100%', textAlign: 'center' }}>
+          <AlertTriangle size={30} />
+          <h3 style={{ marginTop: 12 }}>ONSTOOD could not display this view.</h3>
+          <p className="muted">Your session is still active. Return to Home without refreshing the browser.</p>
+          <button
+            type="button"
+            className="btn primary"
+            onClick={() => {
+              try { window.sessionStorage.setItem('onstood.activeSection', 'home'); } catch {}
+              window.location.assign('/');
+            }}
+          >
+            Return to Home
+          </button>
+          <small className="muted" style={{ display: 'block', marginTop: 10 }}>
+            {this.state.message}
+          </small>
+        </div>
+      </div>
+    );
+  }
+}
+
 function Root() {
 
   const [session, setSession] =
@@ -5973,5 +6034,7 @@ function Root() {
 createRoot(
   document.getElementById('root')
 ).render(
-  <Root />
+  <AppCrashBoundary>
+    <Root />
+  </AppCrashBoundary>
 );

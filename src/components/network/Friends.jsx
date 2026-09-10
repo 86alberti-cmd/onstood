@@ -3,9 +3,10 @@ import OnstoodWordmark from '../OnstoodWordmark';
 import { Mail, MessageCircle, Paperclip, Search, Send, UserPlus, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import Avatar from '../Avatar';
+import CampusLeaderBadge from '../CampusLeaderBadge';
 import { Page } from '../ui';
 import { ProfileContentTabs } from '../profile/ProfileContent';
-import { CampusLeadAvatar } from '../profile/ReferralCampusLead';
+import { CampusLeadAvatar, CampusLeadRecognition } from '../profile/ReferralCampusLead';
 
 
 function createBrowserSafeId() {
@@ -1024,6 +1025,8 @@ export default function Friends({
 
         </div>
 
+        <CampusLeadRecognition profile={person} />
+
 
         {/* ---------------------------------------------------
            PROFILE INFORMATION
@@ -1648,7 +1651,10 @@ export default function Friends({
                     <div key={request.id} className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12 }}>
                       <button type="button" onClick={() => openProfile(person)} style={{ border: 0, background: 'transparent', padding: 0, cursor: 'pointer' }}><Avatar profile={person} /></button>
                       <button type="button" onClick={() => openProfile(person)} style={{ border: 0, background: 'transparent', textAlign: 'left', padding: 0, cursor: 'pointer', flex: 1 }}>
-                        <b>{person.name || 'Student'} {person.surname || ''}</b>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <b>{person.name || 'Student'} {person.surname || ''}</b>
+                          <CampusLeaderBadge profile={person} compact />
+                        </div>
                         <small className="muted" style={{ display: 'block' }}>{person.university || ''}{person.degree ? ` · ${person.degree}` : ''}</small>
                       </button>
                       <button type="button" className="btn primary" onClick={() => accept(request.id)}>Accept</button>
@@ -1767,18 +1773,21 @@ export default function Friends({
                             minWidth: 0
                           }}
                         >
-                          <strong
-                            style={{
-                              display: 'block',
-                              overflow: 'hidden',
-                              textOverflow:
-                                'ellipsis',
-                              whiteSpace: 'nowrap'
-                            }}
-                          >
-                            {person.name || ''}{' '}
-                            {person.surname || ''}
-                          </strong>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minWidth: 0 }}>
+                            <strong
+                              style={{
+                                display: 'block',
+                                overflow: 'hidden',
+                                textOverflow:
+                                  'ellipsis',
+                                whiteSpace: 'nowrap'
+                              }}
+                            >
+                              {person.name || ''}{' '}
+                              {person.surname || ''}
+                            </strong>
+                            <CampusLeaderBadge profile={person} compact />
+                          </div>
                         </div>
 
                         <div

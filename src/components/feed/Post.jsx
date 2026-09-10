@@ -14,6 +14,7 @@ import {
   X
 } from 'lucide-react';
 import Avatar from '../Avatar';
+import CampusLeaderBadge from '../CampusLeaderBadge';
 import PrivacyControl from '../PrivacyControl';
 import { fmtDate } from '../../utils/formatters';
 
@@ -295,10 +296,13 @@ export default function Post({
             flex: 1
           }}
         >
-          <b onClick={onOpenProfile} style={{cursor:'pointer'}}>
-            {author.name || 'Student'}{' '}
-            {author.surname || ''}
-          </b>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <b onClick={onOpenProfile} style={{cursor:'pointer'}}>
+              {author.name || 'Student'}{' '}
+              {author.surname || ''}
+            </b>
+            <CampusLeaderBadge profile={author} compact />
+          </div>
 
           <small>
             {author.university ||
@@ -737,7 +741,10 @@ export default function Post({
                     <div className="onstood-comment-main">
                       <div className="onstood-comment-bubble">
                         <div className="onstood-comment-head">
-                          <b>{comment.profiles?.name || 'Student'} {comment.profiles?.surname || ''}</b>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap', minWidth: 0 }}>
+                            <b>{comment.profiles?.name || 'Student'} {comment.profiles?.surname || ''}</b>
+                            <CampusLeaderBadge profile={comment.profiles || { id: comment.user_id }} compact />
+                          </div>
                           {comment.user_id === profile.id && (
                             <div className="onstood-comment-owner-actions">
                               <button
