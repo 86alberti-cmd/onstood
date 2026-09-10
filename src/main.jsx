@@ -4863,6 +4863,29 @@ function App({ session }) {
             padding-bottom: 14px !important;
           }
         }
+
+        /* Narrow desktop browsers use the document as the only vertical
+           scroller. This avoids Chrome wheel events getting trapped by the
+           mobile/tablet overflow rules when the window is resized. */
+        @media (max-width: 1180px) and (hover: hover) and (pointer: fine) {
+          html,
+          body {
+            height: auto !important;
+            min-height: 100% !important;
+            overflow-y: auto !important;
+            overscroll-behavior-y: auto !important;
+          }
+
+          #root,
+          .app-shell,
+          .app-grid,
+          .content {
+            height: auto !important;
+            max-height: none !important;
+            overflow-y: visible !important;
+            overscroll-behavior-y: auto !important;
+          }
+        }
       `}</style>
 
 
