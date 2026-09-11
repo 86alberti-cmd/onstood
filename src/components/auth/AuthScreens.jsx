@@ -164,6 +164,14 @@ export function Auth({ onReady }) {
     const url = new URL(`${authBaseUrl}/`);
     const invite = currentInviteCode();
     if (invite) url.searchParams.set('invite', invite);
+
+    // Preserve a shared/deep link through OAuth and email-confirmation redirects.
+    // The destination is kept as a relative same-origin path and restored in main.jsx.
+    const currentPath = `${window.location.pathname || '/'}${window.location.search || ''}`;
+    if (window.location.pathname && window.location.pathname !== '/') {
+      url.searchParams.set('next', currentPath);
+    }
+
     Object.entries(extraParams).forEach(([key, value]) => {
       if (value !== undefined && value !== null && value !== '') {
         url.searchParams.set(key, String(value));

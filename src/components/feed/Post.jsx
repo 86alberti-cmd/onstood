@@ -17,6 +17,7 @@ import Avatar from '../Avatar';
 import CampusLeaderBadge from '../CampusLeaderBadge';
 import PrivacyControl from '../PrivacyControl';
 import { fmtDate } from '../../utils/formatters';
+import { absoluteOnstoodUrl } from '../../lib/routing';
 
 
 function timelineDocumentKind(item) {
@@ -685,6 +686,22 @@ export default function Post({
           {shareCount > 0
             ? ` ${shareCount}`
             : ''}
+        </button>
+
+        <button
+          type="button"
+          onClick={async () => {
+            if (!post?.id) return;
+            const url = absoluteOnstoodUrl(`/post/${encodeURIComponent(post.id)}`);
+            try {
+              await navigator.clipboard.writeText(url);
+            } catch {
+              window.prompt('Copy post link:', url);
+            }
+          }}
+          title="Copy direct link to this post"
+        >
+          Link
         </button>
 
         <button

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import OnstoodWordmark from '../OnstoodWordmark';
 import { supabase } from '../../lib/supabase';
+import { absoluteOnstoodUrl } from '../../lib/routing';
 import Avatar from '../Avatar';
 import PhotoViewer from '../PhotoViewer';
 import { Page } from '../ui';
@@ -209,6 +210,21 @@ export function MyProfile({
             {profile?.account_type !== 'employer' ? (
               <ShareOnstoodButton profile={profile} notify={notify} />
             ) : null}
+            <button
+              type="button"
+              className="btn subtle"
+              onClick={async () => {
+                const url = absoluteOnstoodUrl(`/profile/${encodeURIComponent(profile.id)}`);
+                try {
+                  await navigator.clipboard.writeText(url);
+                  notify('Profile link copied.');
+                } catch {
+                  notify(url);
+                }
+              }}
+            >
+              Copy profile link
+            </button>
             <button
               className="btn subtle"
               onClick={onEditProfile}

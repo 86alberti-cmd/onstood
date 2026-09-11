@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import OnstoodWordmark from '../OnstoodWordmark';
 import { Activity, BookOpen, CalendarDays, CheckCircle2, ChevronRight, FileText, Plus, Search, Send, Upload, Users } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { absoluteOnstoodUrl } from '../../lib/routing';
 import { fmtDate } from '../../utils/formatters';
 import { CourseTypeBadge, Page } from '../ui';
 
@@ -51,7 +52,9 @@ function createBrowserSafeId() {
 
 export default function Courses({
   profile,
-  notify
+  notify,
+  requestedCourseId = null,
+  onCourseRouteChange
 }) {
 
   const [courses, setCourses] =
@@ -443,16 +446,54 @@ export default function Courses({
   async function openCourse(
     course
   ) {
-
-    setSelectedCourse(
-      course
-    );
-
-    setWorkspaceTab(
-      'overview'
-    );
-
+    setSelectedCourse(course);
+    setWorkspaceTab('overview');
+    onCourseRouteChange?.(course?.id || null);
   }
+
+  async function copyCourseLink(course) {
+    if (!course?.id) return;
+    const url = absoluteOnstoodUrl(`/course/${encodeURIComponent(course.id)}`);
+    try {
+      await navigator.clipboard.writeText(url);
+      notify('Course link copied.');
+    } catch {
+      notify(url);
+    }
+  }
+
+  useEffect(() => {
+    if (!requestedCourseId) return;
+    if (selectedCourse?.id === requestedCourseId) return;
+
+    const localCourse = courses.find(item => item.id === requestedCourseId);
+    if (localCourse) {
+      setSelectedCourse(localCourse);
+      setWorkspaceTab('overview');
+      return;
+    }
+
+    let active = true;
+    (async () => {
+      const { data, error } = await supabase
+        .from('courses')
+        .select('id,owner_id,title,description,course_type,status,language,price_cents,currency,starts_at,ends_at,created_at')
+        .eq('id', requestedCourseId)
+        .maybeSingle();
+
+      if (!active) return;
+      if (error || !data) {
+        notify(error?.message || 'Course not found or not available.');
+        onCourseRouteChange?.(null);
+        return;
+      }
+
+      setSelectedCourse(data);
+      setWorkspaceTab('overview');
+    })();
+
+    return () => { active = false; };
+  }, [requestedCourseId, courses, selectedCourse?.id]);
 
 
   useEffect(() => {
@@ -1594,11 +1635,10 @@ export default function Courses({
           <button
             type="button"
             className="btn subtle"
-            onClick={() =>
-              setSelectedCourse(
-                null
-              )
-            }
+            onClick={() => {
+              setSelectedCourse(null);
+              onCourseRouteChange?.(null);
+            }}
           >
             Back to courses
           </button>
@@ -1662,29 +1702,37 @@ export default function Courses({
               <div
                 style={{
                   textAlign:
-                    'right'
+                    'right',
+                  display: 'grid',
+                  gap: 8,
+                  justifyItems: 'end'
                 }}
               >
-                <b>
-                  {
-                    selectedCourse.language ||
-                    'English'
-                  }
-                </b>
+                <div>
+                  <b>
+                    {
+                      selectedCourse.language ||
+                      'English'
+                    }
+                  </b>
 
-                <small
-                  className="muted"
-                  style={{
-                    display:
-                      'block'
-                  }}
-                >
-                  {
-                    isOwner
-                      ? 'Course owner'
-                      : 'Enrolled student'
-                  }
-                </small>
+                  <small
+                    className="muted"
+                    style={{
+                      display:
+                        'block'
+                    }}
+                  >
+                    {
+                      isOwner
+                        ? 'Course owner'
+                        : 'Enrolled student'
+                    }
+                  </small>
+                </div>
+                <button type="button" className="btn subtle" onClick={() => copyCourseLink(selectedCourse)}>
+                  Copy course link
+                </button>
               </div>
 
             </div>

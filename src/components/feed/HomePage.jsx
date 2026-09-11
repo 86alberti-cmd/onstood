@@ -569,7 +569,7 @@ export default function HomePage({
       return;
     }
 
-    const rows = await Promise.all(
+    let rows = await Promise.all(
       (data || []).map(async item => {
         const signedMedia = await Promise.all(
           (item.post_media || [])
@@ -592,6 +592,55 @@ export default function HomePage({
         };
       })
     );
+
+    const requestedPostId = notificationTarget?.postId || null;
+    if (requestedPostId && !rows.some(item => item.id === requestedPostId)) {
+      const { data: requestedPost, error: requestedPostError } = await supabase
+        .from('posts')
+        .select(`
+          id,
+          body,
+          created_at,
+          user_id,
+          audience,
+          knowledge_consent,
+          shared_from_post_id,
+          post_media (
+            id,
+            media_type,
+            storage_path,
+            mime_type,
+            caption,
+            sort_order,
+            created_at
+          ),
+          profiles!posts_user_id_fkey (
+            name,
+            surname,
+            university,
+            degree,
+            avatar_url
+          )
+        `)
+        .eq('id', requestedPostId)
+        .maybeSingle();
+
+      if (!requestedPostError && requestedPost) {
+        const signedMedia = await Promise.all(
+          (requestedPost.post_media || [])
+            .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
+            .map(async media => {
+              const { data: signed } = await supabase.storage
+                .from('post-media')
+                .createSignedUrl(media.storage_path, 60 * 60);
+              return { ...media, signed_url: signed?.signedUrl || null };
+            })
+        );
+        rows = [{ ...requestedPost, post_media: signedMedia }, ...rows];
+      } else if (requestedPostError) {
+        console.warn('Deep-link post unavailable:', requestedPostError.message);
+      }
+    }
 
     setPosts(rows);
 

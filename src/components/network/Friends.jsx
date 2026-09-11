@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import OnstoodWordmark from '../OnstoodWordmark';
 import { Mail, MessageCircle, Paperclip, Search, Send, UserPlus, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { absoluteOnstoodUrl } from '../../lib/routing';
 import Avatar from '../Avatar';
 import CampusLeaderBadge from '../CampusLeaderBadge';
 import { Page } from '../ui';
@@ -56,7 +57,9 @@ export default function Friends({
   notify,
   onOpenChat,
   onlineUserIds = [],
-  requestedProfileId = null
+  requestedProfileId = null,
+  onProfileOpened,
+  onProfileClosed
 }) {
 
   const [people, setPeople] =
@@ -339,9 +342,33 @@ export default function Friends({
 
 
   useEffect(() => {
-    if (!requestedProfileId || !people.length) return;
+    if (!requestedProfileId) return;
+
     const found = people.find(person => person.id === requestedProfileId);
-    if (found) setSelectedPerson(found);
+    if (found) {
+      setSelectedPerson(found);
+      return;
+    }
+
+    let active = true;
+    (async () => {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id,name,surname,university,faculty,degree,year,city,avatar_url,account_type,company_name,company_role,company_description,company_website')
+        .eq('id', requestedProfileId)
+        .maybeSingle();
+
+      if (!active) return;
+      if (error || !data) {
+        notify(error?.message || 'Profile not found or not available.');
+        onProfileClosed?.();
+        return;
+      }
+
+      setSelectedPerson(data);
+    })();
+
+    return () => { active = false; };
   }, [requestedProfileId, people]);
 
   /* -------------------------------------------------------
@@ -459,16 +486,25 @@ export default function Friends({
      ------------------------------------------------------- */
 
   function openProfile(person) {
-
     setSelectedPerson(person);
-
+    onProfileOpened?.(person?.id || null);
   }
 
 
   function closeProfile() {
-
     setSelectedPerson(null);
+    onProfileClosed?.();
+  }
 
+  async function copyProfileLink(person) {
+    if (!person?.id) return;
+    const url = absoluteOnstoodUrl(`/profile/${encodeURIComponent(person.id)}`);
+    try {
+      await navigator.clipboard.writeText(url);
+      notify('Profile link copied.');
+    } catch {
+      notify(url);
+    }
   }
 
 
@@ -978,6 +1014,20 @@ export default function Friends({
           }}
         >
           ← Back to Network
+        </button>
+
+        <button
+          type="button"
+          className="btn subtle"
+          onClick={() => copyProfileLink(person)}
+          style={{
+            position: 'absolute',
+            right: 16,
+            top: 58,
+            zIndex: 2
+          }}
+        >
+          Copy profile link
         </button>
 
 

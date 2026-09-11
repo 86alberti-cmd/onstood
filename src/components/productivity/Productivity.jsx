@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import OnstoodWordmark from '../OnstoodWordmark';
 import { BookOpen, Bookmark, Check, Download, ExternalLink, FileText, FolderPlus, Plus, Search, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { absoluteOnstoodUrl } from '../../lib/routing';
 import { fmtDate, safeDate, safeDay, safeMonth } from '../../utils/formatters';
 import { Page } from '../ui';
 import PrivacyControl from '../PrivacyControl';
@@ -739,7 +740,9 @@ function createBrowserSafeId() {
 
 export function Documents({
   profile,
-  notify
+  notify,
+  requestedDocumentId = null,
+  onDocumentRouteChange
 }) {
 
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -755,6 +758,7 @@ export function Documents({
   const [academicSearched, setAcademicSearched] = useState(false);
   const [savedAcademic, setSavedAcademic] = useState([]);
   const [docs, setDocs] = useState([]);
+  const [deepLinkedDocument, setDeepLinkedDocument] = useState(null);
   const [deleteDocumentTarget, setDeleteDocumentTarget] = useState(null);
   const [loadingDocs, setLoadingDocs] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -859,6 +863,43 @@ export function Documents({
     };
 
   }, [profile.id]);
+
+  useEffect(() => {
+    if (!requestedDocumentId) {
+      setDeepLinkedDocument(null);
+      return;
+    }
+
+    const local = docs.find(item => item.id === requestedDocumentId);
+    if (local) {
+      setDeepLinkedDocument(local);
+      setLibraryOpen(true);
+      setActiveLibrary(null);
+      return;
+    }
+
+    let active = true;
+    (async () => {
+      const { data, error } = await supabase
+        .from('documents')
+        .select('*')
+        .eq('id', requestedDocumentId)
+        .maybeSingle();
+
+      if (!active) return;
+      if (error || !data) {
+        notify(error?.message || 'Document not found or not available to your account.');
+        onDocumentRouteChange?.(null);
+        return;
+      }
+
+      setDeepLinkedDocument(data);
+      setLibraryOpen(true);
+      setActiveLibrary(null);
+    })();
+
+    return () => { active = false; };
+  }, [requestedDocumentId, docs]);
 
 
   useEffect(() => {
@@ -1184,6 +1225,18 @@ export function Documents({
   }
 
 
+  async function copyDocumentLink(item) {
+    if (!item?.id) return;
+    const url = absoluteOnstoodUrl(`/document/${encodeURIComponent(item.id)}`);
+    try {
+      await navigator.clipboard.writeText(url);
+      notify('Document link copied.');
+    } catch {
+      notify(url);
+    }
+  }
+
+
   async function updateDocumentVisibility(
     item,
     visibility
@@ -1487,11 +1540,13 @@ export function Documents({
     setLibraryOpen(true);
   }
 
-  const visibleDocs = docs.filter(item =>
-    activeLibrary
-      ? item.library_id === activeLibrary.id
-      : !item.library_id
-  );
+  const visibleDocs = requestedDocumentId && deepLinkedDocument
+    ? [deepLinkedDocument]
+    : docs.filter(item =>
+        activeLibrary
+          ? item.library_id === activeLibrary.id
+          : !item.library_id
+      );
 
 
   if (!libraryOpen) {
@@ -1570,13 +1625,13 @@ export function Documents({
 
     <Page
       eyebrow="YOUR SPACE"
-      title={activeLibrary?.name || 'My Library'}
+      title={requestedDocumentId && deepLinkedDocument ? (deepLinkedDocument.file_name || 'Shared document') : (activeLibrary?.name || 'My Library')}
 
       action={
 
         <>
-          <button type="button" className="btn subtle" onClick={() => { setLibraryOpen(false); setActiveLibrary(null); }}>← All libraries</button>
-          <button
+          <button type="button" className="btn subtle" onClick={() => { setLibraryOpen(false); setActiveLibrary(null); setDeepLinkedDocument(null); onDocumentRouteChange?.(null); }}>← All libraries</button>
+          {!requestedDocumentId && <button
             type="button"
             className="btn primary upload-btn"
             disabled={busy}
@@ -1604,7 +1659,7 @@ export function Documents({
               ? 'Uploading…'
               : 'Upload document'}
 
-          </button>
+          </button>}
 
           <input
             ref={fileInputRef}
@@ -1989,6 +2044,7 @@ export function Documents({
                 ? item.file_name
                 : 'Document';
 
+            const isOwner = item?.user_id === profile.id;
 
             return (
 
@@ -2041,7 +2097,16 @@ export function Documents({
 
                 </button>
 
+                <button
+                  type="button"
+                  className="btn subtle"
+                  onClick={() => copyDocumentLink(item)}
+                  style={{ marginTop: 10 }}
+                >
+                  Copy document link
+                </button>
 
+                {isOwner && (<>
                 <div style={{ marginTop: 7 }}>
                   <PrivacyControl
                     value={
@@ -2112,6 +2177,7 @@ export function Documents({
                 >
                   <Trash2 size={15} />
                 </button>
+                </>)}
 
               </div>
 

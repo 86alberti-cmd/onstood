@@ -3,6 +3,7 @@ import { OnstoodRichText } from './components/OnstoodRichText';
 import OnstoodWordmark from './components/OnstoodWordmark';
 import { supabase } from './lib/supabase';
 import { trackFunnelEvent } from './lib/analytics';
+import { buildOnstoodPath, parseOnstoodRoute } from './lib/routing';
 import { claimStoredReferral } from './lib/referrals';
 import {
   fmtDate,
@@ -75,6 +76,26 @@ import {
   X
 } from 'lucide-react';
 import './styles.css';
+
+// Restore a deep link after static hosts (including GitHub Pages) route it
+// through public/404.html. This runs before React reads window.location.
+try {
+  if (window.location.pathname === '/') {
+    const params = new URLSearchParams(window.location.search);
+    const authNext = params.get('next');
+    const pendingPath = window.sessionStorage.getItem('onstood.pendingPath');
+    const targetPath =
+      authNext && authNext.startsWith('/') && !authNext.startsWith('//')
+        ? authNext
+        : pendingPath;
+
+    if (targetPath && targetPath.startsWith('/') && !targetPath.startsWith('//')) {
+      window.sessionStorage.removeItem('onstood.pendingPath');
+      window.history.replaceState(window.history.state || {}, '', targetPath);
+    }
+  }
+} catch {}
+
 
 const ONSTOOD_SEO = {
   title: 'ONSTOOD — AI-Powered Student & Academic Platform',
@@ -491,15 +512,41 @@ class SectionErrorBoundary extends React.Component {
 
 function App({ session }) {
 
-  const [section, setSection] = useState(getInitialSection);
-  const [requestedProfileId, setRequestedProfileId] = useState(null);
+  const initialRouteRef = useRef(parseOnstoodRoute(window.location.pathname));
+  const initialRoute = initialRouteRef.current;
+  const [section, setSection] = useState(() => initialRoute.section || getInitialSection());
+  const [requestedProfileId, setRequestedProfileId] = useState(initialRoute.profileId || null);
+  const [requestedCourseId, setRequestedCourseId] = useState(initialRoute.courseId || null);
+  const [requestedDocumentId, setRequestedDocumentId] = useState(initialRoute.documentId || null);
+  const [requestedPostId, setRequestedPostId] = useState(initialRoute.postId || null);
+  const applyingBrowserRouteRef = useRef(false);
+
+  function clearDeepLinkTargets(except = null) {
+    if (except !== 'profile') setRequestedProfileId(null);
+    if (except !== 'course') setRequestedCourseId(null);
+    if (except !== 'document') setRequestedDocumentId(null);
+    if (except !== 'post') setRequestedPostId(null);
+  }
+
   function openMemberProfile(userId) {
-    if (!userId || userId === profile?.id) { setRequestedProfileId(null); setSection('profile'); return; }
+    if (!userId || userId === profile?.id) {
+      clearDeepLinkTargets();
+      setSection('profile');
+      return;
+    }
+    clearDeepLinkTargets('profile');
     setRequestedProfileId(userId);
     setSection('friends');
   }
 
   const [profile, setProfile] = useState(null);
+
+  useEffect(() => {
+    if (profile?.id && requestedProfileId === profile.id) {
+      setRequestedProfileId(null);
+      setSection('profile');
+    }
+  }, [profile?.id, requestedProfileId]);
   const [sidebarTipIndex, setSidebarTipIndex] =
     useState(0);
   const [sidebarTipExpanded, setSidebarTipExpanded] =
@@ -643,7 +690,11 @@ function App({ session }) {
   const [notificationCounts, setNotificationCounts] = useState({});
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMessageNotifications, setShowMessageNotifications] = useState(false);
-  const [notificationTarget, setNotificationTarget] = useState(null);
+  const [notificationTarget, setNotificationTarget] = useState(() =>
+    initialRoute.postId
+      ? { postId: initialRoute.postId, commentId: null, kind: 'deep_link', nonce: Date.now() }
+      : null
+  );
 
 
   const [adminRole, setAdminRole] =
@@ -670,83 +721,69 @@ function App({ session }) {
     useState(false);
 
   useEffect(() => {
-    /*
-     * ONSTOOD browser-back boundary.
-     *
-     * App sections are state-driven, not browser pages. We therefore keep
-     * one protected history entry in front of the real entry. Pressing the
-     * Android/Chrome Back button lands on the boundary entry; ONSTOOD then
-     * returns to Home and immediately moves forward to the protected entry.
-     * Repeated Back presses on Home stay inside ONSTOOD.
-     */
-    const appUrl =
-      `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const applyRoute = () => {
+      const route = parseOnstoodRoute(window.location.pathname);
+      applyingBrowserRouteRef.current = true;
 
-    const boundaryState = {
-      ...(window.history.state || {}),
-      onstood_app: true,
-      onstood_history_boundary: true
-    };
+      setRequestedProfileId(route.profileId || null);
+      setRequestedCourseId(route.courseId || null);
+      setRequestedDocumentId(route.documentId || null);
+      setRequestedPostId(route.postId || null);
 
-    const protectedState = {
-      onstood_app: true,
-      onstood_history_protected: true
-    };
-
-    try {
-      window.history.replaceState(boundaryState, '', appUrl);
-      window.history.pushState(protectedState, '', appUrl);
-    } catch {}
-
-    let restoringProtectedEntry = false;
-
-    const goHomeInsideOnstood = () => {
-      setRequestedProfileId(null);
-      setMessageConversationId(null);
-      setMessageTargetUserId(null);
-      setMiniChats([]);
-      setMobileMoreOpen(false);
-      setShowNotifications(false);
-      setShowMessageNotifications(false);
-      setSection('home');
-    };
-
-    const handleBackInsideOnstood = event => {
-      if (restoringProtectedEntry) {
-        restoringProtectedEntry = false;
-        return;
+      if (route.postId) {
+        setNotificationTarget({
+          postId: route.postId,
+          commentId: null,
+          kind: 'deep_link',
+          nonce: Date.now()
+        });
+      } else {
+        setNotificationTarget(current =>
+          current?.kind === 'deep_link' ? null : current
+        );
       }
 
-      goHomeInsideOnstood();
-
-      /*
-       * Do not create an endless pile of pushState entries. The Back action
-       * moved from the protected entry to our boundary entry, so move forward
-       * to the already-existing protected entry. This is what keeps both the
-       * Android system Back gesture/button and Chrome Back inside ONSTOOD.
-       */
-      if (event.state?.onstood_history_boundary) {
-        restoringProtectedEntry = true;
-        try {
-          window.history.forward();
-        } catch {
-          restoringProtectedEntry = false;
-        }
-        return;
-      }
-
-      /* Safety net for browsers restoring an unusual/stale history state. */
-      try {
-        window.history.pushState(protectedState, '', appUrl);
-      } catch {}
+      setSection(route.section || 'home');
     };
 
-    window.addEventListener('popstate', handleBackInsideOnstood);
-
-    return () => {
-      window.removeEventListener('popstate', handleBackInsideOnstood);
-    };
+    window.addEventListener('popstate', applyRoute);
+    return () => window.removeEventListener('popstate', applyRoute);
   }, []);
+
+  useEffect(() => {
+    if (section !== 'friends' && requestedProfileId) setRequestedProfileId(null);
+    if (section !== 'courses' && requestedCourseId) setRequestedCourseId(null);
+    if (section !== 'docs' && requestedDocumentId) setRequestedDocumentId(null);
+    if (section !== 'home' && requestedPostId) setRequestedPostId(null);
+  }, [section, requestedProfileId, requestedCourseId, requestedDocumentId, requestedPostId]);
+
+  useEffect(() => {
+    const nextPath = buildOnstoodPath({
+      section,
+      profileId: requestedProfileId,
+      courseId: requestedCourseId,
+      documentId: requestedDocumentId,
+      postId: requestedPostId
+    });
+
+    if (applyingBrowserRouteRef.current) {
+      applyingBrowserRouteRef.current = false;
+      return;
+    }
+
+    if (window.location.pathname !== nextPath) {
+      const nextUrl = `${nextPath}${window.location.search}${window.location.hash}`;
+      try {
+        window.history.pushState({ onstood_app: true }, '', nextUrl);
+      } catch {}
+    }
+  }, [
+    section,
+    requestedProfileId,
+    requestedCourseId,
+    requestedDocumentId,
+    requestedPostId
+  ]);
 
   useEffect(() => {
     const media =
@@ -943,6 +980,7 @@ function App({ session }) {
             ...(peopleResult.data || []).map(
               item => ({
                 id: `person-${item.id}`,
+                targetId: item.id,
                 kind: 'person',
                 title:
                   item.account_type === 'employer'
@@ -968,6 +1006,7 @@ function App({ session }) {
             ...(coursesResult.data || []).map(
               item => ({
                 id: `course-${item.id}`,
+                targetId: item.id,
                 kind: 'course',
                 title: item.title,
                 subtitle:
@@ -979,6 +1018,7 @@ function App({ session }) {
             ...(jobsResult.data || []).map(
               item => ({
                 id: `job-${item.id}`,
+                targetId: item.id,
                 kind: 'job',
                 title: item.title,
                 subtitle:
@@ -995,6 +1035,7 @@ function App({ session }) {
             ...((docsResult?.data || []).map(
               item => ({
                 id: `doc-${item.id}`,
+                targetId: item.id,
                 kind: 'document',
                 title: item.file_name,
                 subtitle: 'Your document',
@@ -1027,7 +1068,21 @@ function App({ session }) {
   function openGlobalResult(
     item
   ) {
-    setSection(item.section);
+    clearDeepLinkTargets();
+
+    if (item?.kind === 'person' && item.targetId) {
+      setRequestedProfileId(item.targetId);
+      setSection('friends');
+    } else if (item?.kind === 'course' && item.targetId) {
+      setRequestedCourseId(item.targetId);
+      setSection('courses');
+    } else if (item?.kind === 'document' && item.targetId) {
+      setRequestedDocumentId(item.targetId);
+      setSection('docs');
+    } else {
+      setSection(item.section);
+    }
+
     setGlobalSearch('');
     setGlobalResults([]);
   }
@@ -2874,10 +2929,12 @@ function App({ session }) {
             setMobileMoreOpen
           }
           onNavigate={id => {
+            clearDeepLinkTargets();
             setSection(id);
             markSectionNotificationsRead(id);
           }}
           onMobileNavigate={key => {
+            clearDeepLinkTargets();
             if (key === 'messages') {
               markSectionNotificationsRead('messages');
               setMessageConversationId(null);
@@ -2936,6 +2993,13 @@ function App({ session }) {
               notify={notify}
               onlineUserIds={onlineUserIds}
               requestedProfileId={requestedProfileId}
+              onProfileOpened={personId => {
+                clearDeepLinkTargets('profile');
+                setRequestedProfileId(personId || null);
+              }}
+              onProfileClosed={() => {
+                setRequestedProfileId(null);
+              }}
               onOpenChat={personId => {
                 openMiniChat({
                   userId: personId
@@ -3020,6 +3084,11 @@ function App({ session }) {
             <Documents
               profile={profile}
               notify={notify}
+              requestedDocumentId={requestedDocumentId}
+              onDocumentRouteChange={documentId => {
+                clearDeepLinkTargets(documentId ? 'document' : null);
+                setRequestedDocumentId(documentId || null);
+              }}
             />
           )}
 
@@ -3027,6 +3096,11 @@ function App({ session }) {
             <Courses
               profile={profile}
               notify={notify}
+              requestedCourseId={requestedCourseId}
+              onCourseRouteChange={courseId => {
+                clearDeepLinkTargets(courseId ? 'course' : null);
+                setRequestedCourseId(courseId || null);
+              }}
             />
           )}
 
