@@ -94,6 +94,41 @@ function OnstoodKnowledgeFlow() {
   );
 }
 
+
+function CampusLeadBookPortal({ onJoin }) {
+  return (
+    <button
+      type="button"
+      className="campus-book-portal"
+      onClick={onJoin}
+      aria-label="Become the First Campus Lead at your university"
+    >
+      <span className="campus-book-aura" aria-hidden="true" />
+      <span className="campus-book-stage" aria-hidden="true">
+        <span className="campus-book-shadow" />
+        <span className="campus-book">
+          <span className="campus-book-back" />
+          <span className="campus-book-pages campus-book-pages-left">
+            <span className="campus-page-kicker">NEW</span>
+            <strong>First Campus Lead</strong>
+            <small>at your university</small>
+          </span>
+          <span className="campus-book-pages campus-book-pages-right">
+            <span>This title stays permanently on your profile.</span>
+            <small>Join OnStood · Read the instructions on your profile</small>
+          </span>
+          <span className="campus-book-front">
+            <span className="campus-book-mark">OnStood.</span>
+            <strong>Campus Lead</strong>
+            <small>Open</small>
+          </span>
+        </span>
+      </span>
+      <span className="campus-book-cta">Click the book to join →</span>
+    </button>
+  );
+}
+
 export function Auth({ onReady }) {
 
   const [mode, setMode] = useState('login');
@@ -659,6 +694,14 @@ export function Auth({ onReady }) {
 
         <OnstoodKnowledgeFlow />
 
+        <CampusLeadBookPortal
+          onJoin={() => {
+            setMode('register');
+            setMessage('');
+            trackFunnelEvent('register_click', { oncePerSession: true });
+          }}
+        />
+
       </div>
 
 
@@ -669,7 +712,7 @@ export function Auth({ onReady }) {
          ========================= 
          */}
 
-      <div className={`auth-card ${mode === 'register' ? 'auth-card-register' : 'auth-card-login'}`}>
+      <div className={`auth-card onstood-future-auth ${mode === 'register' ? 'auth-card-register' : 'auth-card-login'}`}>
 
         <div className="brand">
           <OnstoodWordmark /><span>.</span>
@@ -1757,7 +1800,7 @@ const ONSTOOD_AUTH_VISUAL_STYLES = `
     position: relative;
     isolation: isolate;
     min-height: 100vh;
-    overflow: hidden;
+    overflow: visible;
     background: transparent !important;
   }
 
@@ -1968,6 +2011,309 @@ const ONSTOOD_AUTH_VISUAL_STYLES = `
   .onstood-auth-credit span { margin:0 8px; opacity:.55; }
   .onstood-auth-credit strong { color:#6557ee; font-weight:800; }
 
+
+  /* === OnStood 2030 auth scene: visual-only, no auth logic changed === */
+  .auth-shell::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    z-index:1;
+    background:
+      radial-gradient(circle at 54% 37%, rgba(116,92,255,.16), transparent 19%),
+      linear-gradient(115deg, transparent 0 51%, rgba(255,255,255,.06) 51.2%, transparent 51.5%);
+    mix-blend-mode:screen;
+  }
+
+  .auth-left::after {
+    content:"";
+    position:absolute;
+    width:72%;
+    height:44%;
+    left:18%;
+    bottom:5%;
+    pointer-events:none;
+    opacity:.28;
+    background-image:
+      linear-gradient(rgba(255,255,255,.16) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.13) 1px, transparent 1px);
+    background-size:34px 34px;
+    transform:perspective(500px) rotateX(67deg) scaleY(.75);
+    transform-origin:center bottom;
+    mask-image:linear-gradient(to top,#000,transparent 84%);
+  }
+
+  .onstood-future-auth {
+    isolation:isolate;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,.62) !important;
+    background:
+      linear-gradient(145deg, rgba(255,255,255,.90), rgba(249,248,255,.78)) !important;
+    backdrop-filter:blur(24px) saturate(1.15);
+    -webkit-backdrop-filter:blur(24px) saturate(1.15);
+    box-shadow:
+      0 32px 90px rgba(27,22,68,.22),
+      0 0 0 1px rgba(112,86,255,.07) inset,
+      0 1px 0 rgba(255,255,255,.95) inset !important;
+  }
+
+  .onstood-future-auth::before {
+    content:"";
+    position:absolute;
+    inset:-1px;
+    z-index:-2;
+    border-radius:inherit;
+    background:conic-gradient(from 210deg at 50% 50%, transparent 0 20%, rgba(96,72,255,.28), transparent 38% 67%, rgba(82,189,255,.22), transparent 85%);
+    filter:blur(15px);
+    opacity:.68;
+    animation:onstoodAuthHalo 8s linear infinite;
+  }
+
+  .onstood-future-auth::after {
+    content:"";
+    position:absolute;
+    width:180px;
+    height:180px;
+    right:-80px;
+    top:-92px;
+    z-index:-1;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(114,88,255,.17), transparent 66%);
+  }
+
+  @keyframes onstoodAuthHalo {
+    0% { transform:rotate(0deg) scale(1.02); }
+    50% { transform:rotate(180deg) scale(1.05); }
+    100% { transform:rotate(360deg) scale(1.02); }
+  }
+
+  .campus-book-portal {
+    position:absolute;
+    z-index:20;
+    right:-142px;
+    top:47%;
+    width:360px;
+    height:250px;
+    transform:translateY(-50%);
+    border:0;
+    padding:0;
+    background:transparent;
+    color:inherit;
+    cursor:pointer;
+    perspective:1200px;
+    pointer-events:auto;
+    filter:drop-shadow(0 24px 28px rgba(20,16,68,.22));
+  }
+
+  .campus-book-aura {
+    position:absolute;
+    width:240px;
+    height:150px;
+    left:66px;
+    top:52px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(117,90,255,.32), rgba(96,158,255,.11) 48%, transparent 72%);
+    filter:blur(18px);
+    animation:campusAura 4.2s ease-in-out infinite;
+  }
+
+  .campus-book-stage {
+    position:absolute;
+    inset:0;
+    transform-style:preserve-3d;
+    animation:campusBookArrive 11s cubic-bezier(.22,.82,.2,1) infinite;
+  }
+
+  .campus-book-shadow {
+    position:absolute;
+    left:65px;
+    top:184px;
+    width:244px;
+    height:32px;
+    border-radius:50%;
+    background:rgba(21,17,64,.24);
+    filter:blur(12px);
+    transform:rotate(-3deg);
+  }
+
+  .campus-book {
+    position:absolute;
+    left:59px;
+    top:45px;
+    width:246px;
+    height:150px;
+    transform-style:preserve-3d;
+    transform:rotateX(7deg) rotateY(-7deg) rotateZ(-2deg);
+  }
+
+  .campus-book-back {
+    position:absolute;
+    inset:0;
+    border-radius:11px 16px 16px 11px;
+    background:linear-gradient(145deg,#2d206f,#5d46db 54%,#856cff);
+    box-shadow:0 12px 28px rgba(42,28,126,.28), inset 0 0 0 1px rgba(255,255,255,.34);
+  }
+
+  .campus-book-pages {
+    position:absolute;
+    top:7px;
+    width:119px;
+    height:136px;
+    padding:17px 14px;
+    box-sizing:border-box;
+    background:
+      linear-gradient(90deg, rgba(112,90,255,.05), transparent 14%),
+      repeating-linear-gradient(0deg,#fffefb 0 3px,#fbfaf5 3px 5px);
+    color:#26223c;
+    border:1px solid rgba(81,69,123,.10);
+    box-shadow:inset 0 0 20px rgba(55,44,108,.07);
+    overflow:hidden;
+    opacity:0;
+    animation:campusPageReveal 11s ease-in-out infinite;
+  }
+
+  .campus-book-pages-left {
+    left:4px;
+    border-radius:10px 4px 4px 10px;
+    transform-origin:right center;
+  }
+
+  .campus-book-pages-right {
+    right:4px;
+    border-radius:4px 10px 10px 4px;
+    transform-origin:left center;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    gap:10px;
+    text-align:left;
+  }
+
+  .campus-book-pages strong {
+    display:block;
+    margin-top:8px;
+    font-size:17px;
+    line-height:1.04;
+    letter-spacing:-.035em;
+  }
+
+  .campus-book-pages small {
+    display:block;
+    font-size:9px;
+    line-height:1.35;
+    color:#676178;
+  }
+
+  .campus-book-pages-right span {
+    font-size:11px;
+    font-weight:800;
+    line-height:1.32;
+  }
+
+  .campus-page-kicker {
+    display:inline-flex;
+    align-items:center;
+    height:20px;
+    padding:0 8px;
+    border-radius:999px;
+    background:linear-gradient(135deg,#5f4cff,#8d73ff);
+    color:#fff;
+    font-size:8px;
+    font-weight:950;
+    letter-spacing:.16em;
+    box-shadow:0 5px 12px rgba(92,73,224,.22);
+  }
+
+  .campus-book-front {
+    position:absolute;
+    inset:0;
+    z-index:5;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    border-radius:10px 16px 16px 10px;
+    transform-origin:left center;
+    transform-style:preserve-3d;
+    backface-visibility:hidden;
+    background:
+      radial-gradient(circle at 72% 18%, rgba(255,255,255,.28), transparent 23%),
+      linear-gradient(145deg,#24175f,#553bd4 53%,#8065f5);
+    color:#fff;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.32), inset 12px 0 18px rgba(16,9,59,.24);
+    animation:campusCoverOpen 11s cubic-bezier(.68,-.02,.18,1.02) infinite;
+  }
+
+  .campus-book-mark {
+    font-size:11px;
+    font-weight:950;
+    letter-spacing:-.02em;
+  }
+  .campus-book-front strong { font-size:21px; letter-spacing:-.045em; }
+  .campus-book-front small {
+    padding:4px 8px;
+    border:1px solid rgba(255,255,255,.34);
+    border-radius:999px;
+    font-size:8px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+  }
+
+  .campus-book-cta {
+    position:absolute;
+    left:94px;
+    bottom:8px;
+    z-index:30;
+    padding:6px 10px;
+    border:1px solid rgba(255,255,255,.44);
+    border-radius:999px;
+    background:rgba(26,21,67,.42);
+    color:#fff;
+    backdrop-filter:blur(10px);
+    font-size:9px;
+    font-weight:800;
+    opacity:0;
+    animation:campusCtaReveal 11s ease-in-out infinite;
+  }
+
+  .campus-book-portal:hover .campus-book-stage { animation-play-state:paused; }
+  .campus-book-portal:hover .campus-book-aura { transform:scale(1.12); }
+
+  @keyframes campusBookArrive {
+    0%,5% { transform:translate3d(-520px,40px,-180px) rotate(-13deg) scale(.54); opacity:0; }
+    13% { opacity:1; }
+    22%,78% { transform:translate3d(0,0,0) rotate(0) scale(1); opacity:1; }
+    89%,100% { transform:translate3d(-500px,28px,-130px) rotate(-10deg) scale(.60); opacity:0; }
+  }
+
+  @keyframes campusCoverOpen {
+    0%,24% { transform:rotateY(0deg); }
+    35%,69% { transform:rotateY(-164deg); }
+    80%,100% { transform:rotateY(0deg); }
+  }
+
+  @keyframes campusPageReveal {
+    0%,28% { opacity:0; }
+    36%,70% { opacity:1; }
+    79%,100% { opacity:0; }
+  }
+
+  @keyframes campusCtaReveal {
+    0%,39% { opacity:0; transform:translateY(5px); }
+    48%,69% { opacity:1; transform:translateY(0); }
+    78%,100% { opacity:0; transform:translateY(5px); }
+  }
+
+  @keyframes campusAura {
+    0%,100% { opacity:.55; transform:scale(.92); }
+    50% { opacity:1; transform:scale(1.08); }
+  }
+
+  @media (min-width:1100px) and (max-width:1280px) {
+    .campus-book-portal { right:-128px; transform:translateY(-50%) scale(.88); }
+  }
+
   /* Keep the real library photo visible on tablet/mobile too.
      Global styles hide .auth-left at <=1024px, so we turn it into a
      full-screen visual background layer instead of removing it. */
@@ -2069,8 +2415,16 @@ const ONSTOOD_AUTH_VISUAL_STYLES = `
     .auth-card-register .onstood-auth-credit { margin-top:8px; padding-top:8px; }
   }
 
+  @media (max-width:1024px) {
+    .campus-book-portal { display:none !important; }
+  }
+
   @media (prefers-reduced-motion:reduce) {
-    .circuit-pulse,.knowledge-chip { animation:none !important; }
+    .circuit-pulse,.knowledge-chip,.onstood-future-auth::before,
+    .campus-book-stage,.campus-book-front,.campus-book-pages,.campus-book-cta,.campus-book-aura { animation:none !important; }
+    .campus-book-stage { transform:none !important; opacity:1 !important; }
+    .campus-book-front { transform:rotateY(-164deg) !important; }
+    .campus-book-pages,.campus-book-cta { opacity:1 !important; }
   }
 `
 
