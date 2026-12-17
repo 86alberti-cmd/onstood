@@ -768,7 +768,7 @@ export function Auth({ onReady }) {
             <div className="grid2">
 
               <input
-                placeholder="First name"
+                aria-label="First name" autoComplete="given-name" placeholder="First name"
                 value={form.name}
                 onChange={e =>
                   setField(
@@ -781,7 +781,7 @@ export function Auth({ onReady }) {
 
 
               <input
-                placeholder="Last name"
+                aria-label="Last name" autoComplete="family-name" placeholder="Last name"
                 value={form.surname}
                 onChange={e =>
                   setField(
@@ -797,7 +797,7 @@ export function Auth({ onReady }) {
           )}
 
 
-          {mode === 'register' && (
+          {mode === 'register' && form.account_type === 'employer' && (
 
             <div
               className="card"
@@ -915,7 +915,7 @@ export function Auth({ onReady }) {
 
           <input
             type="email"
-            placeholder="Email"
+            aria-label="Email address" autoComplete="email" placeholder="Email"
             value={form.email}
             onChange={e =>
               setField(
@@ -931,6 +931,8 @@ export function Auth({ onReady }) {
 
           <input
             type="password"
+            aria-label="Password"
+            autoComplete={mode === "register" ? "new-password" : "current-password"}
             placeholder={
               mode === 'register'
                 ? 'Password · minimum 8 characters'
@@ -952,7 +954,7 @@ export function Auth({ onReady }) {
 
             <input
               type="password"
-              placeholder="Confirm password"
+              aria-label="Confirm password" autoComplete="new-password" placeholder="Confirm password"
               minLength="8"
               value={form.confirm_password}
               onChange={e =>
@@ -972,8 +974,8 @@ export function Auth({ onReady }) {
           {mode === 'register' &&
             form.account_type === 'student' && (
 
-            <>
-
+            <details className="os-optional">
+              <summary>University details (optional)</summary>
               <input
                 name="university"
                 placeholder="University"
@@ -1040,7 +1042,7 @@ export function Auth({ onReady }) {
 
               </div>
 
-            </>
+            </details>
 
           )}
 
@@ -2421,6 +2423,8 @@ const ONSTOOD_AUTH_VISUAL_STYLES = `
 .auth-shell.os-landing{display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;justify-items:center;gap:clamp(24px,5vw,80px);padding:clamp(24px,5vw,76px)!important;box-sizing:border-box;background:radial-gradient(ellipse at 12% 10%,#e8e9ff,transparent 50%),#f7f9ff!important;overflow:visible!important;color:#17203b}
 .os-landing::before{display:none}.os-hero{width:100%;max-width:660px;min-width:0}.os-brand{font-size:32px;font-weight:850;margin-bottom:26px;color:#2557ad}.os-kicker{font-size:12px;font-weight:800;letter-spacing:.12em;color:#5542c8}.os-hero h1{font-size:clamp(40px,5vw,76px);line-height:1.02;letter-spacing:-.055em;color:#17203b;margin:14px 0}.os-hero p{font-size:18px;line-height:1.55;color:#49536b;margin:0 0 20px}.os-join{background:#5844d8;color:white;border:0;border-radius:12px;padding:15px 22px;font-size:16px;font-weight:750;cursor:pointer}.os-note{display:block;color:#49536b;margin:9px 0 22px}.os-demo{background:white;border:1px solid #dce1f2;border-radius:20px;padding:20px;box-shadow:0 14px 40px #263b7810}.os-options,.os-features{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.os-options button{border:1px solid #dce1f2;background:white;color:#34405c;border-radius:9px;padding:9px 12px;cursor:pointer}.os-options button[aria-pressed=true]{background:#ece9ff;color:#4934b9;border-color:#a99cf0}.os-answer{background:#f6f7fc;padding:14px;border-radius:12px;line-height:1.5}.os-answer p{font-size:15px;margin:8px 0 0}.os-demo small{display:block;color:#56617a;margin-top:8px}.os-link{display:block;background:none;border:0;color:#4934b9;font-weight:750;padding:12px 0;cursor:pointer;text-align:left}.os-features span{background:#e9edf8;border-radius:8px;padding:7px 10px;font-size:13px;color:#34405c}.os-landing .auth-card{transform:none!important;background:white!important;width:100%!important;box-sizing:border-box}.os-landing .auth-card::before,.os-landing .auth-card::after{display:none}.os-landing .onstood-apple-auth-btn{display:none!important}.os-landing .onstood-social-auth-row{display:flex!important}.os-landing .onstood-google-auth-btn{width:100%!important}.os-landing button:focus-visible{outline:3px solid #7663e5;outline-offset:3px}
 @media(max-width:850px){.auth-shell.os-landing{grid-template-columns:minmax(0,1fr);padding:22px!important;gap:22px}.os-brand{margin-bottom:18px}.os-landing .auth-card{max-width:500px!important}}
+
+.os-optional{padding:8px 0;color:#49536b}.os-optional summary{cursor:pointer;margin-bottom:8px}.os-optional input,.os-optional select{width:100%;box-sizing:border-box;margin-bottom:8px}.os-optional summary:focus-visible{outline:3px solid #7663e5;outline-offset:3px}
 `
 
 function OnstoodAuthVisualStyles() {
