@@ -65,8 +65,15 @@ export function getFunnelContext() {
     if (incoming) {
       source = cleanSource(incoming);
       window.localStorage.setItem(SOURCE_KEY, source);
-    } else if (stored) {
-      source = cleanSource(stored);
+     } else {
+      const previous = document.referrer ? new URL(document.referrer) : null;
+      if (previous && previous.origin !== url.origin) {
+        const host = previous.hostname.toLowerCase().replace(/^www\./, '');
+        source = cleanSource(/(^|\.)google\.[a-z.]+$/.test(host) ? 'google' : host);
+        window.localStorage.setItem(SOURCE_KEY, source);
+      } else if (stored) {
+        source = cleanSource(stored);
+      }
     }
   } catch {
     source = 'direct';
@@ -76,7 +83,7 @@ export function getFunnelContext() {
     visitorId,
     sessionId,
     source,
-    path: `${window.location.pathname || '/'}${window.location.search || ''}`.slice(0, 200)
+    path: (window.location.pathname || '/').slice(0, 200)
   };
 }
 
