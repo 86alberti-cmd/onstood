@@ -132,6 +132,17 @@ function CampusLeadBookPortal({ onJoin }) {
 export function Auth({ onReady }) {
 
   const [mode, setMode] = useState('login');
+  const [exampleIndex, setExampleIndex] = useState(0);
+  const examples = [
+    {label:'Explain a topic',question:'What is opportunity cost?',answer:'Opportunity cost is the value of the best alternative you give up when making a choice. If you study instead of working, the wages you could have earned are one opportunity cost.'},
+    {label:'Prepare for exams',question:'How can I revise effectively?',answer:'Use active recall: close your notes, answer a question from memory, then check your answer. Revisit difficult questions over several days.'},
+    {label:'Summarize notes',question:'What is photosynthesis?',answer:'Plants use light energy, water and carbon dioxide to produce sugars and release oxygen. Chlorophyll absorbs light, and sugars store chemical energy.'}
+  ];
+  function openRegistration(){
+    setMode('register'); setMessage('');
+    trackFunnelEvent('register_click', {oncePerSession:true});
+    requestAnimationFrame(()=>document.querySelector('.os-landing .auth-card')?.scrollIntoView({block:'start'}));
+  }
 
   const [form, setForm] = useState({
     account_type: 'student',
@@ -665,7 +676,7 @@ export function Auth({ onReady }) {
 
   return (
 
-    <div className="auth-shell">
+    <div className="auth-shell os-landing">
         <OnstoodAuthVisualStyles />
 
       {
@@ -675,51 +686,23 @@ export function Auth({ onReady }) {
       ========================= 
       */}
 
-      <div className="auth-left">
-
-        <div className="brand huge">
-          <OnstoodWordmark /><span>.</span>
+      <section className="os-hero">
+        <div className="os-brand"><OnstoodWordmark /><span>.</span></div>
+        <small className="os-kicker">YOUR AI-POWERED STUDENT WORKSPACE</small>
+        <h1>Less searching.<br/>More learning.</h1>
+        <p>Understand difficult topics, organize your study materials and connect with students. All in one place.</p>
+        <button type="button" className="os-join" onClick={openRegistration}>Get started for free →</button>
+        <small className="os-note">No payment required to register.</small>
+        <div className="os-demo">
+          <strong>Explore OnStood AI</strong>
+          <div className="os-options">{examples.map((item,i)=><button type="button" key={item.label} aria-pressed={i===exampleIndex} onClick={()=>setExampleIndex(i)}>{item.label}</button>)}</div>
+          <div className="os-answer" aria-live="polite"><strong>{examples[exampleIndex].question}</strong><p>{examples[exampleIndex].answer}</p></div>
+          <small>Illustrative example, not a live AI response.</small>
+          <button type="button" className="os-link" onClick={openRegistration}>Start studying with OnStood →</button>
         </div>
-
-        <h1>
-          Your student life.
-          <br />
-          Connected.
-        </h1>
-
-        <p>
-          One place for people, knowledge, documents,
-          opportunities and the tools students need every day.
-        </p>
-
-        <div className="auth-pills">
-
-          <span>Connect</span>
-          <span>Learn</span>
-          <span>Grow</span>
-
-        </div>
-
-        <OnstoodKnowledgeFlow />
-
-        <CampusLeadBookPortal
-          onJoin={() => {
-            setMode('register');
-            setMessage('');
-            trackFunnelEvent('register_click', { oncePerSession: true });
-          }}
-        />
-
-      </div>
-
-
-      {
-      /* 
-        =========================
-          AUTH CARD
-         ========================= 
-         */}
-
+        <div className="os-features"><span>AI study tools</span><span>Personal library</span><span>Student network</span><span>Calendar & tasks</span></div>
+        <button type="button" className="os-link" onClick={openRegistration}>Discover the Campus Lead program →</button>
+      </section>
       <div className={`auth-card onstood-future-auth ${mode === 'register' ? 'auth-card-register' : 'auth-card-login'}`}>
 
         <div className="brand">
@@ -727,7 +710,7 @@ export function Auth({ onReady }) {
         </div>
 
         <p className="muted">
-          The student network for the next generation.
+          Your next study session starts here.
         </p>
 
 
@@ -768,7 +751,7 @@ export function Auth({ onReady }) {
 
             }}
           >
-            Create account
+            Join for free
           </button>
 
         </div>
@@ -1152,7 +1135,7 @@ export function Auth({ onReady }) {
               ? 'Please wait…'
               : mode === 'login'
                 ? 'Sign in to ONSTOOD'
-                : 'Create my account'}
+                : 'Create my free account'}
 
           </button>
 
@@ -2434,6 +2417,10 @@ const ONSTOOD_AUTH_VISUAL_STYLES = `
     .campus-book-front { transform:rotateY(-164deg) !important; }
     .campus-book-pages,.campus-book-cta { opacity:1 !important; }
   }
+
+.auth-shell.os-landing{display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;justify-items:center;gap:clamp(24px,5vw,80px);padding:clamp(24px,5vw,76px)!important;box-sizing:border-box;background:radial-gradient(ellipse at 12% 10%,#e8e9ff,transparent 50%),#f7f9ff!important;overflow:visible!important;color:#17203b}
+.os-landing::before{display:none}.os-hero{width:100%;max-width:660px;min-width:0}.os-brand{font-size:32px;font-weight:850;margin-bottom:26px;color:#2557ad}.os-kicker{font-size:12px;font-weight:800;letter-spacing:.12em;color:#5542c8}.os-hero h1{font-size:clamp(40px,5vw,76px);line-height:1.02;letter-spacing:-.055em;color:#17203b;margin:14px 0}.os-hero p{font-size:18px;line-height:1.55;color:#49536b;margin:0 0 20px}.os-join{background:#5844d8;color:white;border:0;border-radius:12px;padding:15px 22px;font-size:16px;font-weight:750;cursor:pointer}.os-note{display:block;color:#49536b;margin:9px 0 22px}.os-demo{background:white;border:1px solid #dce1f2;border-radius:20px;padding:20px;box-shadow:0 14px 40px #263b7810}.os-options,.os-features{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.os-options button{border:1px solid #dce1f2;background:white;color:#34405c;border-radius:9px;padding:9px 12px;cursor:pointer}.os-options button[aria-pressed=true]{background:#ece9ff;color:#4934b9;border-color:#a99cf0}.os-answer{background:#f6f7fc;padding:14px;border-radius:12px;line-height:1.5}.os-answer p{font-size:15px;margin:8px 0 0}.os-demo small{display:block;color:#56617a;margin-top:8px}.os-link{display:block;background:none;border:0;color:#4934b9;font-weight:750;padding:12px 0;cursor:pointer;text-align:left}.os-features span{background:#e9edf8;border-radius:8px;padding:7px 10px;font-size:13px;color:#34405c}.os-landing .auth-card{transform:none!important;background:white!important;width:100%!important;box-sizing:border-box}.os-landing .auth-card::before,.os-landing .auth-card::after{display:none}.os-landing .onstood-apple-auth-btn{display:none!important}.os-landing .onstood-social-auth-row{display:flex!important}.os-landing .onstood-google-auth-btn{width:100%!important}.os-landing button:focus-visible{outline:3px solid #7663e5;outline-offset:3px}
+@media(max-width:850px){.auth-shell.os-landing{grid-template-columns:minmax(0,1fr);padding:22px!important;gap:22px}.os-brand{margin-bottom:18px}.os-landing .auth-card{max-width:500px!important}}
 `
 
 function OnstoodAuthVisualStyles() {
